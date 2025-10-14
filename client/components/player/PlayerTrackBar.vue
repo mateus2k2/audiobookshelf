@@ -10,7 +10,10 @@
     </div>
     <div class="w-full h-2 relative overflow-hidden" :class="useChapterTrack ? 'opacity-0' : ''">
       <template v-for="(tick, index) in chapterTicks">
-        <div :key="index" :style="{ left: tick.left + 'px' }" class="absolute top-0 w-px bg-white/30 h-1 pointer-events-none" />
+        <div :key="`chapter-${index}`" :style="{ left: tick.left + 'px' }" class="absolute top-0 w-px bg-white/30 h-1 pointer-events-none" />
+      </template>
+      <template v-for="(tick, index) in segmentTicks">
+        <div :key="`segment-${index}`" :style="{ left: tick.left + 'px' }" class="absolute top-0 w-px h-1 pointer-events-none" :class="getSegmentTypeColor(tick.type)" />
       </template>
     </div>
 
@@ -39,6 +42,14 @@ export default {
       type: Object,
       default: () => {}
     },
+    segments: {
+      type: Array,
+      default: () => []
+    },
+    currentSegment: {
+      type: Object,
+      default: () => {}
+    },
     playbackRate: Number
   },
   data() {
@@ -48,6 +59,7 @@ export default {
       percentReady: 0,
       bufferTime: 0,
       chapterTicks: [],
+      segmentTicks: [],
       trackOffsetLeft: 16, // Track is 16px from edge
       playedTrackWidth: 0,
       readyTrackWidth: 0,
@@ -59,6 +71,12 @@ export default {
     duration: {
       handler() {
         this.setChapterTicks()
+        this.setSegmentTicks()
+      }
+    },
+    segments: {
+      handler() {
+        this.setSegmentTicks()
       }
     }
   },
@@ -147,6 +165,27 @@ export default {
         }
       })
     },
+    setSegmentTicks() {
+      this.segmentTicks = this.segments.map((segment) => {
+        const perc = segment.start / this.duration
+        return {
+          title: segment.title,
+          type: segment.type,
+          left: perc * this.trackWidth
+        }
+      })
+    },
+    getSegmentTypeColor(type) {
+      const colors = {
+        intro: 'bg-blue-500',
+        content: 'bg-green-500',
+        ad: 'bg-red-500',
+        outro: 'bg-purple-500',
+        music: 'bg-yellow-500',
+        interview: 'bg-indigo-500'
+      }
+      return colors[type] || 'bg-gray-500'
+    },
     mousemoveTrack(e) {
       if (this.isMobile) {
         return
@@ -212,6 +251,7 @@ export default {
     windowResize() {
       this.setTrackWidth()
       this.setChapterTicks()
+      this.setSegmentTicks()
       this.updatePlayedTrackWidth()
       this.updateBufferTrack()
     }
@@ -219,6 +259,7 @@ export default {
   mounted() {
     this.setTrackWidth()
     this.setChapterTicks()
+    this.setSegmentTicks()
     window.addEventListener('resize', this.windowResize)
   },
   beforeDestroy() {

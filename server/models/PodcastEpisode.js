@@ -8,6 +8,15 @@ const libraryItemsPodcastFilters = require('../utils/queries/libraryItemsPodcast
  * @property {string} title
  */
 
+/**
+ * @typedef SegmentObject
+ * @property {number} id
+ * @property {number} start
+ * @property {number} end
+ * @property {string} title
+ * @property {string} type
+ */
+
 class PodcastEpisode extends Model {
   constructor(values, options) {
     super(values, options)
@@ -235,6 +244,67 @@ class PodcastEpisode extends Model {
     json.duration = this.duration
 
     return json
+  }
+
+  /**
+   * Fetch segments from external API
+   * @param {string} episodeId - The episode ID to fetch segments for
+   * @returns {Promise<SegmentObject[]>} Array of segments
+   */
+  static async fetchSegmentsFromExternalAPI(episodeId) {
+    try {
+      // Mock segments data for now - replace with actual API call
+      const mockSegments = [
+        {
+          id: 1,
+          start: 0,
+          end: 120,
+          title: "Introduction",
+          type: "intro"
+        },
+        {
+          id: 2,
+          start: 120,
+          end: 300,
+          title: "Main Content",
+          type: "content"
+        },
+        {
+          id: 3,
+          start: 300,
+          end: 420,
+          title: "Advertisement",
+          type: "ad"
+        },
+        {
+          id: 4,
+          start: 420,
+          end: 600,
+          title: "Conclusion",
+          type: "outro"
+        }
+      ]
+
+      // TODO: Replace with actual API call
+      // const response = await fetch(`https://external-api.com/segments/${episodeId}`)
+      // const segments = await response.json()
+      
+      return mockSegments
+    } catch (error) {
+      console.error('Failed to fetch segments:', error)
+      return []
+    }
+  }
+
+  /**
+   * Get segments for this episode from external API
+   * @returns {Promise<SegmentObject[]>} Array of segments
+   */
+  async getSegments() {
+    // Always fetch from external API - no caching in database
+    const data = await PodcastEpisode.fetchSegmentsFromExternalAPI(this.id)
+    console.log('Fetched segments data:', data)
+    return data
   }
 }
 

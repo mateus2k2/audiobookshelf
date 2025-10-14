@@ -34,6 +34,8 @@
       ref="audioPlayer"
       :chapters="chapters"
       :current-chapter="currentChapter"
+      :segments="segments"
+      :current-segment="currentSegment"
       :paused="!isPlaying"
       :loading="playerLoading"
       :bookmarks="bookmarks"
@@ -86,7 +88,11 @@ export default {
       currentPlaybackRate: 1,
       syncFailedToast: null,
       coverAspectRatio: 1,
-      lastChapterId: null
+      lastChapterId: null,
+      segments: [],
+      currentSegment: null,
+      lastSegmentId: null,
+      segmentsCache: new Map() // Cache segments by episode ID
     }
   },
   computed: {
@@ -147,6 +153,9 @@ export default {
     },
     currentChapter() {
       return this.chapters.find((chapter) => chapter.start <= this.currentTime && this.currentTime < chapter.end)
+    },
+    currentSegment() {
+      return this.segments.find((segment) => segment.start <= this.currentTime && this.currentTime < segment.end)
     },
     title() {
       if (this.playerHandler.displayTitle) return this.playerHandler.displayTitle
@@ -249,6 +258,15 @@ export default {
         this.lastChapterId = this.currentChapter.id
       }
     },
+    checkSegmentChange() {
+      if (!this.currentSegment) return
+
+      // Track segment transitions by comparing current segment with last segment
+      if (this.lastSegmentId !== this.currentSegment.id) {
+        console.log('Segment changed to:', this.currentSegment.title)
+        this.lastSegmentId = this.currentSegment.id
+      }
+    },
     sleepTimerEnd() {
       this.clearSleepTimer()
       this.playerHandler.pause()
@@ -275,6 +293,32 @@ export default {
         return
       }
       this.sleepTimerRemaining = Math.max(0, this.sleepTimerRemaining - amount)
+    },
+    async fetchSegments() {
+      if (!this.isPodcast || !this.streamEpisode) return
+      
+      const episodeId = this.streamEpisode.id
+      
+      // Check cache first
+      if (this.segmentsCache.has(episodeId)) {
+        this.segments = this.segmentsCache.get(episodeId)
+        console.log('Using cached segments:', this.segments)
+        return
+      }
+      
+      try {
+        const response = await this.$axios.$get(`/api/podcasts/${this.libraryItemId}/episode/${episodeId}/segments`)
+        this.segments = response || []
+        // Cache the segments
+        this.segmentsCache.set(episodeId, this.segments)
+        console.log('Fetched and cached segments:', this.segments)
+      } catch (error) {
+        console.error('Failed to fetch segments:', error)
+        this.segments = []
+        // Cache empty result to avoid repeated failed requests
+        this.segmentsCache.set(episodeId, [])
+        // Don't show error to user as segments are optional
+      }
     },
     playPause() {
       this.playerHandler.playPause()
@@ -308,6 +352,8 @@ export default {
       if (this.sleepTimerType === this.$constants.SleepTimerTypes.CHAPTER && this.sleepTimerSet) {
         this.checkChapterEnd()
       }
+      
+      this.checkSegmentChange()
     },
     setDuration(duration) {
       this.totalDuration = duration
@@ -438,6 +484,7 @@ export default {
     },
     streamOpen(session) {
       console.log(`[MediaPlayerContainer] Stream session open`, session)
+      this.fetchSegments()
     },
     streamClosed(streamId) {
       // Stream was closed from the server

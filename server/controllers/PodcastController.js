@@ -457,6 +457,31 @@ class PodcastController {
   }
 
   /**
+   * GET: /api/podcasts/:id/episode/:episodeId/segments
+   *
+   * @param {RequestWithLibraryItem} req
+   * @param {Response} res
+   */
+  async getEpisodeSegments(req, res) {
+    const episodeId = req.params.episodeId
+
+    /** @type {import('../models/PodcastEpisode')} */
+    const episode = req.libraryItem.media.podcastEpisodes.find((ep) => ep.id === episodeId)
+    if (!episode) {
+      Logger.error(`[PodcastController] getEpisodeSegments episode ${episodeId} not found for item ${req.libraryItem.id}`)
+      return res.sendStatus(404)
+    }
+
+    try {
+      const segments = await episode.getSegments()
+      res.json(segments)
+    } catch (error) {
+      Logger.error(`[PodcastController] getEpisodeSegments failed for episode ${episodeId}:`, error)
+      res.status(500).json({ error: 'Failed to fetch segments' })
+    }
+  }
+
+  /**
    * DELETE: /api/podcasts/:id/episode/:episodeId
    *
    * @param {RequestWithLibraryItem} req
