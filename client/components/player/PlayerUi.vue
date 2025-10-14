@@ -30,6 +30,12 @@
           </button>
         </ui-tooltip>
 
+        <ui-tooltip v-if="segments.length" direction="top" :text="$strings.LabelViewSegments">
+          <button :aria-label="$strings.LabelViewSegments" class="text-gray-300 hover:text-white mx-1 lg:mx-2" @mousedown.prevent @mouseup.prevent @click.stop="showSegments">
+            <span class="material-symbols text-2xl">timeline</span>
+          </button>
+        </ui-tooltip>
+
         <ui-tooltip v-if="playerQueueItems.length" direction="top" :text="$strings.LabelViewQueue">
           <button :aria-label="$strings.LabelViewQueue" class="outline-hidden text-gray-300 mx-1 lg:mx-2 hover:text-white" @mousedown.prevent @mouseup.prevent @click.stop="$emit('showPlayerQueueItems')">
             <span class="material-symbols text-2.5xl sm:text-3xl">playlist_play</span>
@@ -46,7 +52,7 @@
       <player-playback-controls :loading="loading" :seek-loading="seekLoading" :playback-rate.sync="playbackRate" :paused="paused" :hasNextChapter="hasNextChapter" :hasNextItemInQueue="hasNextItemInQueue" @prevChapter="prevChapter" @next="goToNext" @jumpForward="jumpForward" @jumpBackward="jumpBackward" @setPlaybackRate="setPlaybackRate" @playPause="playPause" />
     </div>
 
-    <player-track-bar ref="trackbar" :loading="loading" :chapters="chapters" :duration="duration" :current-chapter="currentChapter" :playback-rate="playbackRate" @seek="seek" />
+    <player-track-bar ref="trackbar" :loading="loading" :chapters="chapters" :segments="segments" :duration="duration" :current-chapter="currentChapter" :current-segment="currentSegment" :playback-rate="playbackRate" @seek="seek" />
 
     <div class="relative flex items-center justify-between">
       <div class="grow flex items-center">
@@ -65,6 +71,8 @@
 
     <modals-chapters-modal v-model="showChaptersModal" :current-chapter="currentChapter" :playback-rate="playbackRate" :chapters="chapters" @select="selectChapter" />
 
+    <modals-segments-modal v-model="showSegmentsModal" :current-segment="currentSegment" :playback-rate="playbackRate" :segments="segments" @select="selectSegment" />
+
     <modals-player-settings-modal v-model="showPlayerSettingsModal" />
   </div>
 </template>
@@ -79,6 +87,11 @@ export default {
       default: () => []
     },
     currentChapter: Object,
+    segments: {
+      type: Array,
+      default: () => []
+    },
+    currentSegment: Object,
     bookmarks: {
       type: Array,
       default: () => []
@@ -98,6 +111,7 @@ export default {
       audioEl: null,
       seekLoading: false,
       showChaptersModal: false,
+      showSegmentsModal: false,
       showPlayerSettingsModal: false,
       currentTime: 0,
       duration: 0
@@ -244,6 +258,10 @@ export default {
       this.seek(chapter.start)
       this.showChaptersModal = false
     },
+    selectSegment(segment) {
+      this.seek(segment.start)
+      this.showSegmentsModal = false
+    },
     setUseChapterTrack() {
       this.useChapterTrack = !this.useChapterTrack
       if (this.$refs.trackbar) this.$refs.trackbar.setUseChapterTrack(this.useChapterTrack)
@@ -317,6 +335,10 @@ export default {
     showChapters() {
       if (!this.chapters.length) return
       this.showChaptersModal = !this.showChaptersModal
+    },
+    showSegments() {
+      if (!this.segments.length) return
+      this.showSegmentsModal = !this.showSegmentsModal
     },
     showPlayerSettings() {
       this.showPlayerSettingsModal = !this.showPlayerSettingsModal
