@@ -114,6 +114,11 @@ export default {
           id: 'config-authentication',
           title: this.$strings.HeaderAuthentication,
           path: '/config/authentication'
+        },
+        {
+          id: 'ai',
+          title: 'AI Settings',
+          path: '/config/ai'
         }
       ]
 

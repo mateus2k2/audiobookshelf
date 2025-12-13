@@ -40,6 +40,11 @@ export default {
           id: 'match',
           title: this.$strings.HeaderMatch,
           component: 'modals-podcast-tabs-episode-match'
+        },
+        {
+          id: 'ai',
+          title: 'AI',
+          component: 'modals-podcast-tabs-episode-AI'
         }
       ]
     }

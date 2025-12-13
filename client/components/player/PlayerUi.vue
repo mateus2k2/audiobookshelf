@@ -46,7 +46,7 @@
       <player-playback-controls :loading="loading" :seek-loading="seekLoading" :playback-rate.sync="playbackRate" :paused="paused" :hasNextChapter="hasNextChapter" :hasNextItemInQueue="hasNextItemInQueue" @prevChapter="prevChapter" @next="goToNext" @jumpForward="jumpForward" @jumpBackward="jumpBackward" @setPlaybackRate="setPlaybackRate" @playPause="playPause" />
     </div>
 
-    <player-track-bar ref="trackbar" :loading="loading" :chapters="chapters" :duration="duration" :current-chapter="currentChapter" :playback-rate="playbackRate" @seek="seek" />
+    <player-track-bar ref="trackbar" :loading="loading" :chapters="displayedChapters" :duration="duration" :current-chapter="currentChapter" :playback-rate="playbackRate" @seek="seek" />
 
     <div class="relative flex items-center justify-between">
       <div class="grow flex items-center">
@@ -83,6 +83,10 @@ export default {
       type: Array,
       default: () => []
     },
+    segments: {
+      type: Array,
+      default: () => []
+    },
     sleepTimerSet: Boolean,
     sleepTimerRemaining: Number,
     sleepTimerType: String,
@@ -110,9 +114,23 @@ export default {
     useChapterTrack() {
       if (this.$refs.trackbar) this.$refs.trackbar.setUseChapterTrack(this.useChapterTrack)
       this.updateTimestamp()
+    },
+    timeRemaining() {
+      console.log('Time remaining updated')
+      const segment = this.segments.find((seg) => seg.start <= this.currentTime && seg.end >= this.currentTime)
+      if (segment) {
+        this.setCurrentTime(segment.end)
+        this.seek(segment.end)
+      }
     }
   },
   computed: {
+    displayedChapters() {
+      if (this.isPodcast && this.segments.length) {
+        return this.segments
+      }
+      return this.chapters
+    },
     sleepTimerRemainingString() {
       if (this.sleepTimerType === this.$constants.SleepTimerTypes.CHAPTER) {
         return 'EoC'
@@ -357,7 +375,7 @@ export default {
   mounted() {
     this.$eventBus.$on('player-hotkey', this.hotkey)
     this.$eventBus.$on('user-settings', this.settingsUpdated)
-
+    console.log('Player UI mounted', this.chapters)
     this.init()
   },
   beforeDestroy() {

@@ -1225,9 +1225,8 @@ class LibraryItemController {
       // const { data } = await axios.post(backendUrl, payload)
       const data = {
         segments: [
-          { start: 0, end: 60000, title: 'Introduction' },
-          { start: 60000, end: 300000, title: 'Main Topic' },
-          { start: 300000, end: 600000, title: 'Conclusion' }
+          { start: 0, end: 100, title: 'Introduction', id: 1 },
+          { start: 200, end: 300, title: 'Main Topic', id: 2 },
         ]
       }
 

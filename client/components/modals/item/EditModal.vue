@@ -124,6 +124,12 @@ export default {
           component: 'modals-item-tabs-schedule',
           mediaType: 'podcast',
           admin: true
+        },
+        {
+          id: 'ai',
+          title: 'AI Integration',
+          component: 'modals-item-tabs-AI',
+          admin: false // optional: only show to admins
         }
       ]
     },

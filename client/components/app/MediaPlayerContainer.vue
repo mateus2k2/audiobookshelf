@@ -42,6 +42,7 @@
       :sleep-timer-type="sleepTimerType"
       :is-podcast="isPodcast"
       :hasNextItemInQueue="hasNextItemInQueue"
+      :segments="segments"
       @playPause="playPause"
       @jumpForward="jumpForward"
       @jumpBackward="jumpBackward"
@@ -75,6 +76,7 @@ export default {
       bookmarkCurrentTime: 0,
       playerLoading: false,
       isPlaying: false,
+      segments: [],
       currentTime: 0,
       showSleepTimerModal: false,
       showPlayerQueueItemsModal: false,
@@ -515,12 +517,14 @@ export default {
         return null
       })
 
-      let segments = []
+      let segments = {}
       if (libraryItem.mediaType === 'podcast') {
         segments = await this.$axios.$get(`/api/items/${libraryItemId}/segments/`, payload).catch((error) => {
           console.error('Failed to fetch item segments', error)
         })
+        segments = segments.segments || []
       }
+      this.segments = segments || []
 
       if (!libraryItem) return
 

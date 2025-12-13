@@ -10,7 +10,7 @@
     </div>
     <div class="w-full h-2 relative overflow-hidden" :class="useChapterTrack ? 'opacity-0' : ''">
       <template v-for="(tick, index) in chapterTicks">
-        <div :key="index" :style="{ left: tick.left + 'px' }" class="absolute top-0 w-px bg-white/30 h-1 pointer-events-none" />
+        <div :key="index" :style="{ left: tick.left + 'px', width: tick.width + 'px' }" class="absolute top-0 w-px bg-white/30 h-1 pointer-events-none" />
       </template>
     </div>
 
@@ -58,6 +58,7 @@ export default {
   watch: {
     duration: {
       handler() {
+        console.log('Duration changed, updating chapter ticks')
         this.setChapterTicks()
       }
     }
@@ -143,7 +144,8 @@ export default {
         const perc = chap.start / this.duration
         return {
           title: chap.title,
-          left: perc * this.trackWidth
+          left: perc * this.trackWidth,
+          width: ((chap.end - chap.start) / this.duration) * this.trackWidth
         }
       })
     },
