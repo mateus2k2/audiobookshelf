@@ -1,4 +1,5 @@
 const Path = require('path')
+const axios = require('axios')
 const { Request, Response, NextFunction } = require('express')
 const Logger = require('../Logger')
 const SocketAuthority = require('../SocketAuthority')
@@ -547,6 +548,79 @@ class PodcastController {
 
     req.libraryItem = libraryItem
     next()
+  }
+
+  /**
+   * POST /api/podcasts/:id/episode/:episodeId/detect-ads
+   * Sends the episode audio to audiobookshelf-ai for ad detection.
+   * @param {RequestWithUser} req
+   * @param {Response} res
+   */
+  async detectAds(req, res) {
+    const episodeId = req.params.episodeId
+    const episode = req.libraryItem.media.podcastEpisodes.find((ep) => ep.id === episodeId)
+    if (!episode) return res.status(404).send('Episode not found')
+
+    const filePath = episode.audioFile?.metadata?.path
+    if (!filePath) return res.status(400).send('Episode has no audio file path')
+
+    const payload = {
+      title: episode.title || '',
+      file_path: filePath,
+      description: episode.description || '',
+      language: req.libraryItem.media.language || 'en',
+      rss_feed_url: req.libraryItem.media.feedURL || ''
+    }
+
+    try {
+      const aiResp = await axios.post(`${global.AiServiceUrl}/process`, payload)
+      return res.json({
+        post_id: aiResp.data.post_id,
+        task_id: aiResp.data.task_id,
+        already_processed: aiResp.data.already_processed ?? false
+      })
+    } catch (err) {
+      Logger.error(`[PodcastController] detectAds failed: ${err.message}`)
+      return res.status(502).send('AI service error')
+    }
+  }
+
+  /**
+   * GET /api/podcasts/:id/episode/:episodeId/detect-ads/status?task_id=<id>
+   * Polls audiobookshelf-ai for task processing status.
+   * @param {RequestWithUser} req
+   * @param {Response} res
+   */
+  async getAdDetectionStatus(req, res) {
+    const taskId = req.query.task_id
+    if (!taskId) return res.status(400).send('task_id query parameter is required')
+
+    try {
+      const aiResp = await axios.get(`${global.AiServiceUrl}/task/${taskId}`)
+      return res.json(aiResp.data)
+    } catch (err) {
+      Logger.error(`[PodcastController] getAdDetectionStatus failed: ${err.message}`)
+      return res.status(502).send('AI service error')
+    }
+  }
+
+  /**
+   * GET /api/podcasts/:id/episode/:episodeId/detect-ads/results?post_id=<id>
+   * Fetches identified ad segments from audiobookshelf-ai.
+   * @param {RequestWithUser} req
+   * @param {Response} res
+   */
+  async getAdDetectionResults(req, res) {
+    const postId = req.query.post_id
+    if (!postId) return res.status(400).send('post_id query parameter is required')
+
+    try {
+      const aiResp = await axios.get(`${global.AiServiceUrl}/identifications/${postId}`)
+      return res.json(aiResp.data)
+    } catch (err) {
+      Logger.error(`[PodcastController] getAdDetectionResults failed: ${err.message}`)
+      return res.status(502).send('AI service error')
+    }
   }
 }
 module.exports = new PodcastController()

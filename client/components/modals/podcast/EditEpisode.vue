@@ -45,6 +45,11 @@ export default {
           id: 'ai',
           title: 'AI',
           component: 'modals-podcast-tabs-episode-AI'
+        },
+        {
+          id: 'ads',
+          title: 'Ads',
+          component: 'modals-podcast-tabs-episode-ad-detection'
         }
       ]
     }
