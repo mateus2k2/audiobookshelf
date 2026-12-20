@@ -12,6 +12,7 @@ export const state = () => ({
     collapseBookSeries: false,
     showSubtitles: false,
     useChapterTrack: false,
+    autoSkipAds: false,
     seriesSortBy: 'name',
     seriesSortDesc: false,
     seriesFilterBy: 'all',

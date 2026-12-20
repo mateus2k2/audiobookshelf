@@ -9,6 +9,12 @@
         </div>
       </div>
       <div class="flex items-center mb-4">
+        <ui-toggle-switch v-model="autoSkipAds" @input="setAutoSkipAds" />
+        <div class="pl-4">
+          <span>{{ $strings.LabelAutoSkipAds }}</span>
+        </div>
+      </div>
+      <div class="flex items-center mb-4">
         <ui-select-input v-model="jumpForwardAmount" :label="$strings.LabelJumpForwardAmount" menuMaxHeight="250px" :items="jumpValues" @input="setJumpForwardAmount" />
       </div>
       <div class="flex items-center mb-4">
@@ -29,6 +35,7 @@ export default {
   data() {
     return {
       useChapterTrack: false,
+      autoSkipAds: false,
       jumpValues: [
         { text: this.$getString('LabelTimeDurationXSeconds', ['10']), value: 10 },
         { text: this.$getString('LabelTimeDurationXSeconds', ['15']), value: 15 },
@@ -57,6 +64,9 @@ export default {
     setUseChapterTrack() {
       this.$store.dispatch('user/updateUserSettings', { useChapterTrack: this.useChapterTrack })
     },
+    setAutoSkipAds() {
+      this.$store.dispatch('user/updateUserSettings', { autoSkipAds: this.autoSkipAds })
+    },
     setJumpForwardAmount(val) {
       this.jumpForwardAmount = val
       this.$store.dispatch('user/updateUserSettings', { jumpForwardAmount: val })
@@ -71,6 +81,7 @@ export default {
     },
     settingsUpdated() {
       this.useChapterTrack = this.$store.getters['user/getUserSetting']('useChapterTrack')
+      this.autoSkipAds = this.$store.getters['user/getUserSetting']('autoSkipAds')
       this.jumpForwardAmount = this.$store.getters['user/getUserSetting']('jumpForwardAmount')
       this.jumpBackwardAmount = this.$store.getters['user/getUserSetting']('jumpBackwardAmount')
       this.playbackRateIncrementDecrement = this.$store.getters['user/getUserSetting']('playbackRateIncrementDecrement')

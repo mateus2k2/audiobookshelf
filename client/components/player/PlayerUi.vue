@@ -46,7 +46,13 @@
       <player-playback-controls :loading="loading" :seek-loading="seekLoading" :playback-rate.sync="playbackRate" :paused="paused" :hasNextChapter="hasNextChapter" :hasNextItemInQueue="hasNextItemInQueue" @prevChapter="prevChapter" @next="goToNext" @jumpForward="jumpForward" @jumpBackward="jumpBackward" @setPlaybackRate="setPlaybackRate" @playPause="playPause" />
     </div>
 
-    <player-track-bar ref="trackbar" :loading="loading" :chapters="chapters" :duration="duration" :current-chapter="currentChapter" :playback-rate="playbackRate" @seek="seek" />
+    <player-track-bar ref="trackbar" :loading="loading" :chapters="chapters" :ad-segments="adSegments" :duration="duration" :current-chapter="currentChapter" :playback-rate="playbackRate" @seek="seek" />
+
+    <div v-if="currentAdSegment && !autoSkipAds" class="w-full flex justify-end -mt-1 mb-1">
+      <button type="button" class="bg-white/90 hover:bg-white text-black text-xs sm:text-sm font-semibold rounded px-3 py-1 shadow" @mousedown.prevent @mouseup.prevent @click.stop="skipAd">
+        {{ $strings.LabelSkipAd }}
+      </button>
+    </div>
 
     <div class="relative flex items-center justify-between">
       <div class="grow flex items-center">
@@ -79,6 +85,10 @@ export default {
       default: () => []
     },
     currentChapter: Object,
+    adSegments: {
+      type: Array,
+      default: () => []
+    },
     bookmarks: {
       type: Array,
       default: () => []
@@ -178,6 +188,12 @@ export default {
       const _useChapterTrack = this.$store.getters['user/getUserSetting']('useChapterTrack') || false
       return this.chapters.length ? _useChapterTrack : false
     },
+    autoSkipAds() {
+      return this.$store.getters['user/getUserSetting']('autoSkipAds') || false
+    },
+    currentAdSegment() {
+      return this.adSegments.find((seg) => seg.start <= this.currentTime && this.currentTime < seg.end)
+    },
     playbackRateIncrementDecrement() {
       return this.$store.getters['user/getUserSetting']('playbackRateIncrementDecrement')
     }
@@ -260,6 +276,9 @@ export default {
     },
     seek(time) {
       this.$emit('seek', time)
+    },
+    skipAd() {
+      if (this.currentAdSegment) this.seek(this.currentAdSegment.end)
     },
     restart() {
       this.seek(0)

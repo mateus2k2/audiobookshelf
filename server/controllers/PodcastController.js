@@ -14,6 +14,7 @@ const htmlSanitizer = require('../utils/htmlSanitizer')
 
 const Scanner = require('../scanner/Scanner')
 const CoverManager = require('../managers/CoverManager')
+const AdSegmentManager = require('../managers/AdSegmentManager')
 
 /**
  * @typedef RequestUserObject
@@ -437,6 +438,17 @@ class PodcastController {
         }
 
         updatePayload[key] = req.body[key]
+      } else if (key === 'enclosure') {
+        const enclosure = req.body.enclosure
+        if (enclosure === null) {
+          updatePayload.enclosureURL = null
+          updatePayload.enclosureSize = null
+          updatePayload.enclosureType = null
+        } else if (typeof enclosure === 'object' && typeof enclosure.url === 'string') {
+          updatePayload.enclosureURL = enclosure.url
+          updatePayload.enclosureType = typeof enclosure.type === 'string' ? enclosure.type : null
+          updatePayload.enclosureSize = enclosure.length !== undefined && enclosure.length !== null ? enclosure.length : null
+        }
       } else if (key === 'chapters' && Array.isArray(req.body[key]) && req.body[key].every((ch) => typeof ch === 'object' && ch.title && ch.start)) {
         updatePayload[key] = req.body[key]
       } else if (key === 'publishedAt' && typeof req.body[key] === 'number') {
@@ -476,6 +488,60 @@ class PodcastController {
     }
 
     res.json(episode.toOldJSON(req.libraryItem.id))
+  }
+
+  /**
+   * GET: /api/podcasts/:id/episode/:episodeId/ad-segments
+   *
+   * Always queries the ad-detection backend live - nothing is persisted locally.
+   *
+   * @param {RequestWithLibraryItem} req
+   * @param {Response} res
+   */
+  async getEpisodeAdSegments(req, res) {
+    const episodeId = req.params.episodeId
+
+    /** @type {import('../models/PodcastEpisode')} */
+    const episode = req.libraryItem.media.podcastEpisodes.find((ep) => ep.id === episodeId)
+    if (!episode) {
+      Logger.error(`[PodcastController] getEpisodeAdSegments episode ${episodeId} not found for item ${req.libraryItem.id}`)
+      return res.sendStatus(404)
+    }
+
+    try {
+      const result = await AdSegmentManager.getStatus(req.libraryItem, episode)
+      res.json(result)
+    } catch (error) {
+      Logger.error(`[PodcastController] getEpisodeAdSegments failed for episode ${episodeId}`, error.message)
+      res.status(500).send('Failed to fetch ad segment status')
+    }
+  }
+
+  /**
+   * POST: /api/podcasts/:id/episode/:episodeId/ad-segments/identify
+   *
+   * Manually (re-)triggers ad-segment identification for an episode.
+   *
+   * @param {RequestWithLibraryItem} req
+   * @param {Response} res
+   */
+  async identifyEpisodeAdSegments(req, res) {
+    const episodeId = req.params.episodeId
+
+    /** @type {import('../models/PodcastEpisode')} */
+    const episode = req.libraryItem.media.podcastEpisodes.find((ep) => ep.id === episodeId)
+    if (!episode) {
+      Logger.error(`[PodcastController] identifyEpisodeAdSegments episode ${episodeId} not found for item ${req.libraryItem.id}`)
+      return res.sendStatus(404)
+    }
+
+    try {
+      const result = await AdSegmentManager.triggerManual(req.libraryItem, episode)
+      res.json(result)
+    } catch (error) {
+      Logger.error(`[PodcastController] identifyEpisodeAdSegments failed for episode ${episodeId}`, error.message)
+      res.status(500).send('Failed to trigger ad segment identification')
+    }
   }
 
   /**

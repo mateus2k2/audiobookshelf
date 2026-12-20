@@ -34,6 +34,7 @@
       ref="audioPlayer"
       :chapters="chapters"
       :current-chapter="currentChapter"
+      :ad-segments="adSegments"
       :paused="!isPlaying"
       :loading="playerLoading"
       :bookmarks="bookmarks"
@@ -86,7 +87,17 @@ export default {
       currentPlaybackRate: 1,
       syncFailedToast: null,
       coverAspectRatio: 1,
-      lastChapterId: null
+      lastChapterId: null,
+      adSegments: [],
+      lastSkippedAdSegmentKey: null
+    }
+  },
+  watch: {
+    streamEpisode: {
+      immediate: true,
+      handler() {
+        this.fetchAdSegments()
+      }
     }
   },
   computed: {
@@ -147,6 +158,15 @@ export default {
     },
     currentChapter() {
       return this.chapters.find((chapter) => chapter.start <= this.currentTime && this.currentTime < chapter.end)
+    },
+    currentAdSegment() {
+      return this.adSegments.find((seg) => seg.start <= this.currentTime && this.currentTime < seg.end)
+    },
+    autoSkipAds() {
+      return !!this.$store.getters['user/getUserSetting']('autoSkipAds')
+    },
+    adDetectionEnabled() {
+      return !!this.$store.state.serverSettings?.adDetectionEnabled
     },
     title() {
       if (this.playerHandler.displayTitle) return this.playerHandler.displayTitle
@@ -237,6 +257,28 @@ export default {
         }
       }, 1000)
     },
+    async fetchAdSegments() {
+      this.adSegments = []
+      this.lastSkippedAdSegmentKey = null
+      if (!this.isPodcast || !this.streamEpisode || !this.adDetectionEnabled || !this.libraryItemId) return
+
+      const result = await this.$axios.$get(`/api/podcasts/${this.libraryItemId}/episode/${this.streamEpisode.id}/ad-segments`).catch((error) => {
+        console.error('Failed to fetch ad segments', error)
+        return null
+      })
+      if (result?.segments) {
+        this.adSegments = result.segments
+      }
+    },
+    checkAutoSkipAd() {
+      if (!this.autoSkipAds || !this.currentAdSegment) return
+
+      const segmentKey = `${this.currentAdSegment.start}-${this.currentAdSegment.end}`
+      if (this.lastSkippedAdSegmentKey === segmentKey) return
+
+      this.lastSkippedAdSegmentKey = segmentKey
+      this.playerHandler.seek(this.currentAdSegment.end)
+    },
     checkChapterEnd() {
       if (!this.currentChapter) return
 
@@ -308,6 +350,8 @@ export default {
       if (this.sleepTimerType === this.$constants.SleepTimerTypes.CHAPTER && this.sleepTimerSet) {
         this.checkChapterEnd()
       }
+
+      this.checkAutoSkipAd()
     },
     setDuration(duration) {
       this.totalDuration = duration

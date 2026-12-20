@@ -45,6 +45,12 @@ class ServerSettings {
     // Podcasts
     this.podcastEpisodeSchedule = '0 * * * *' // Every hour
 
+    // AI Ad Detection
+    this.adDetectionEnabled = false
+    this.adDetectionAutoTrigger = false
+    this.adDetectionBaseUrl = null
+    this.adDetectionApiKey = null
+
     // Sorting
     this.sortingIgnorePrefix = false
     this.sortingPrefixes = ['the', 'a']
@@ -115,6 +121,11 @@ class ServerSettings {
 
     this.homeBookshelfView = settings.homeBookshelfView || BookshelfView.STANDARD
     this.bookshelfView = settings.bookshelfView || BookshelfView.STANDARD
+
+    this.adDetectionEnabled = !!settings.adDetectionEnabled
+    this.adDetectionAutoTrigger = !!settings.adDetectionAutoTrigger
+    this.adDetectionBaseUrl = settings.adDetectionBaseUrl || null
+    this.adDetectionApiKey = settings.adDetectionApiKey || null
 
     this.sortingIgnorePrefix = !!settings.sortingIgnorePrefix
     this.sortingPrefixes = settings.sortingPrefixes || ['the']
@@ -228,6 +239,10 @@ class ServerSettings {
       homeBookshelfView: this.homeBookshelfView,
       bookshelfView: this.bookshelfView,
       podcastEpisodeSchedule: this.podcastEpisodeSchedule,
+      adDetectionEnabled: this.adDetectionEnabled,
+      adDetectionAutoTrigger: this.adDetectionAutoTrigger,
+      adDetectionBaseUrl: this.adDetectionBaseUrl,
+      adDetectionApiKey: this.adDetectionApiKey, // Do not return to client
       sortingIgnorePrefix: this.sortingIgnorePrefix,
       sortingPrefixes: [...this.sortingPrefixes],
       chromecastEnabled: this.chromecastEnabled,
@@ -263,6 +278,7 @@ class ServerSettings {
   toJSONForBrowser() {
     const json = this.toJSON()
     delete json.tokenSecret
+    delete json.adDetectionApiKey
     delete json.authOpenIDClientID
     delete json.authOpenIDClientSecret
     delete json.authOpenIDMobileRedirectURIs

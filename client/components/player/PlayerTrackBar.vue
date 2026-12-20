@@ -13,6 +13,11 @@
         <div :key="index" :style="{ left: tick.left + 'px' }" class="absolute top-0 w-px bg-white/30 h-1 pointer-events-none" />
       </template>
     </div>
+    <div class="w-full h-2 relative overflow-hidden">
+      <template v-for="(rect, index) in adSegmentRects">
+        <div :key="index" :style="{ left: rect.left + 'px', width: rect.width + 'px' }" class="absolute top-0 h-2 bg-red-500/50 pointer-events-none" />
+      </template>
+    </div>
 
     <!-- Hover timestamp -->
     <div ref="hoverTimestamp" class="absolute -top-8 left-0 bg-white text-black rounded-full opacity-0 pointer-events-none z-10">
@@ -39,6 +44,10 @@ export default {
       type: Object,
       default: () => {}
     },
+    adSegments: {
+      type: Array,
+      default: () => []
+    },
     playbackRate: Number
   },
   data() {
@@ -48,6 +57,7 @@ export default {
       percentReady: 0,
       bufferTime: 0,
       chapterTicks: [],
+      adSegmentRects: [],
       trackOffsetLeft: 16, // Track is 16px from edge
       playedTrackWidth: 0,
       readyTrackWidth: 0,
@@ -59,6 +69,12 @@ export default {
     duration: {
       handler() {
         this.setChapterTicks()
+        this.setAdSegmentRects()
+      }
+    },
+    adSegments: {
+      handler() {
+        this.setAdSegmentRects()
       }
     }
   },
@@ -84,6 +100,7 @@ export default {
       this.useChapterTrack = useChapterTrack
       this.updateBufferTrack()
       this.updatePlayedTrackWidth()
+      this.setAdSegmentRects()
     },
     clickTrack(e) {
       if (this.loading) return
@@ -147,6 +164,25 @@ export default {
         }
       })
     },
+    setAdSegmentRects() {
+      const baseTime = this.useChapterTrack ? this.currentChapterStart : 0
+      const duration = this.useChapterTrack ? this.currentChapterDuration : this.duration
+      if (!duration) {
+        this.adSegmentRects = []
+        return
+      }
+      this.adSegmentRects = this.adSegments
+        .map((seg) => {
+          const start = Math.max(seg.start, baseTime)
+          const end = Math.min(seg.end, baseTime + duration)
+          if (end <= start) return null
+          return {
+            left: ((start - baseTime) / duration) * this.trackWidth,
+            width: ((end - start) / duration) * this.trackWidth
+          }
+        })
+        .filter((rect) => !!rect)
+    },
     mousemoveTrack(e) {
       if (this.isMobile) {
         return
@@ -183,6 +219,10 @@ export default {
         if (chapter && chapter.title) {
           hoverText += ` - ${chapter.title}`
         }
+        var adSegment = this.adSegments.find((seg) => seg.start <= totalTime && totalTime < seg.end)
+        if (adSegment) {
+          hoverText += ` - ${this.$strings.LabelAd}`
+        }
         this.$refs.hoverTimestampText.innerText = hoverText
       }
       if (this.$refs.trackCursor) {
@@ -212,6 +252,7 @@ export default {
     windowResize() {
       this.setTrackWidth()
       this.setChapterTicks()
+      this.setAdSegmentRects()
       this.updatePlayedTrackWidth()
       this.updateBufferTrack()
     }
@@ -219,6 +260,7 @@ export default {
   mounted() {
     this.setTrackWidth()
     this.setChapterTicks()
+    this.setAdSegmentRects()
     window.addEventListener('resize', this.windowResize)
   },
   beforeDestroy() {

@@ -17,6 +17,7 @@ const ffmpegHelpers = require('../utils/ffmpegHelpers')
 const TaskManager = require('./TaskManager')
 const CoverManager = require('../managers/CoverManager')
 const NotificationManager = require('../managers/NotificationManager')
+const AdSegmentManager = require('../managers/AdSegmentManager')
 
 const LibraryFile = require('../objects/files/LibraryFile')
 const PodcastEpisodeDownload = require('../objects/PodcastEpisodeDownload')
@@ -258,6 +259,12 @@ class PodcastManager {
     if (this.currentDownload.isAutoDownload) {
       // Notifications only for auto downloaded episodes
       NotificationManager.onPodcastEpisodeDownloaded(libraryItem, podcastEpisode)
+    }
+
+    if (global.ServerSettings.adDetectionEnabled && global.ServerSettings.adDetectionAutoTrigger) {
+      AdSegmentManager.submitEpisode(libraryItem, podcastEpisode).catch((error) => {
+        Logger.error(`[PodcastManager] Failed to submit episode "${podcastEpisode.title}" for ad detection`, error.message)
+      })
     }
 
     return true

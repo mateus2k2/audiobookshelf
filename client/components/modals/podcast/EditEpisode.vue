@@ -29,19 +29,7 @@ export default {
   data() {
     return {
       episodeItem: null,
-      processing: false,
-      tabs: [
-        {
-          id: 'details',
-          title: this.$strings.HeaderDetails,
-          component: 'modals-podcast-tabs-episode-details'
-        },
-        {
-          id: 'match',
-          title: this.$strings.HeaderMatch,
-          component: 'modals-podcast-tabs-episode-match'
-        }
-      ]
+      processing: false
     }
   },
   watch: {
@@ -83,6 +71,28 @@ export default {
       set(val) {
         this.$store.commit('setEditPodcastModalTab', val)
       }
+    },
+    tabs() {
+      const tabs = [
+        {
+          id: 'details',
+          title: this.$strings.HeaderDetails,
+          component: 'modals-podcast-tabs-episode-details'
+        },
+        {
+          id: 'match',
+          title: this.$strings.HeaderMatch,
+          component: 'modals-podcast-tabs-episode-match'
+        }
+      ]
+      if (this.$store.state.serverSettings?.adDetectionEnabled) {
+        tabs.push({
+          id: 'ad-detection',
+          title: this.$strings.LabelAdDetection,
+          component: 'modals-podcast-tabs-episode-ad-detection'
+        })
+      }
+      return tabs
     },
     libraryItem() {
       return this.$store.state.selectedLibraryItem

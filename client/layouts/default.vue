@@ -267,6 +267,9 @@ export default {
         this.$store.commit('tasks/removeQueuedEmbedLId', data.libraryItemId)
       }
     },
+    adIdentificationStatus(data) {
+      this.$eventBus.$emit('ad_identification_status', data)
+    },
     userUpdated(user) {
       if (this.$store.state.user.user.id === user.id) {
         this.$store.commit('user/setUser', user)
@@ -464,6 +467,7 @@ export default {
       this.socket.on('track_finished', this.trackFinished)
       this.socket.on('track_progress', this.trackProgress)
       this.socket.on('task_progress', this.taskProgress)
+      this.socket.on('ad_identification_status', this.adIdentificationStatus)
 
       // EReader Device Listeners
       this.socket.on('ereader-devices-updated', this.ereaderDevicesUpdated)
